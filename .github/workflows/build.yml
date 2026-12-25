@@ -1,0 +1,56 @@
+name: Build JavaMaster APK
+
+on:
+workflow_dispatch:
+push:
+paths:
+- '*.zip'
+- '.github/workflows/build.yml'
+
+jobs:
+build:
+runs-on: ubuntu-latest
+
+steps:
+  - name: Checkout
+    uses: actions/checkout@v4
+
+  - name: Extract Project
+    run: |
+      mkdir project
+      unzip -q "java-master-app-development (2).zip" -d project
+
+  - name: Setup Java
+    uses: actions/setup-java@v4
+    with:
+      distribution: temurin
+      java-version: '17'
+
+  - name: Setup Android SDK
+    uses: android-actions/setup-android@v3
+
+  - name: Install Android SDK
+    run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+  - name: Create Debug Key
+    run: |
+      mkdir -p ~/.android
+      keytool -genkeypair -v \
+        -keystore ~/.android/debug.keystore \
+        -storepass android \
+        -alias androiddebugkey \
+        -keypass android \
+        -dname "CN=Android Debug,O=Android,C=US" \
+        -keyalg RSA -keysize 2048 -validity 10000
+
+  - name: Build APK
+    run: |
+      cd project/android
+      chmod +x gradlew
+      ./gradlew --no-daemon assembleDebug
+
+  - name: Upload APK
+    uses: actions/upload-artifact@v4
+    with:
+      name: JavaMaster-APK
+      path: project/android/app/build/outputs/apk/debug/*.apk
